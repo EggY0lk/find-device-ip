@@ -48,6 +48,7 @@ def _install_mocks(monkeypatch, scan_result):
         Adapter(
             index=0,
             name=IFACE,
+            friendly_name="Ethernet",
             ipv4="192.168.1.10",
             mac=MAC,
             usable=True,
@@ -55,6 +56,7 @@ def _install_mocks(monkeypatch, scan_result):
         Adapter(
             index=1,
             name="lo",
+            friendly_name="Loopback",
             ipv4="127.0.0.1",
             mac="00:00:00:00:00:00",
             usable=False,
@@ -266,6 +268,7 @@ def test_list_prints_adapters_and_exits_zero(monkeypatch, capsys):
             Adapter(
                 index=0,
                 name=IFACE,
+                friendly_name="Ethernet",
                 ipv4="192.168.1.10",
                 mac=MAC,
                 usable=True,
@@ -281,8 +284,10 @@ def test_list_prints_adapters_and_exits_zero(monkeypatch, capsys):
 
     assert code == 0
     out = capsys.readouterr().out
-    assert IFACE in out
-    assert MAC in out
+    # index | friendly name | NPF device | IPv4 | MAC | usable
+    listed = [line for line in out.splitlines() if "|" in line][0]
+    fields = [field.strip() for field in listed.split("|")]
+    assert fields == ["[*]  0", "Ethernet", IFACE, "192.168.1.10", MAC, "True"]
 
 
 def test_list_with_no_adapters_exits_nonzero(monkeypatch, capsys):

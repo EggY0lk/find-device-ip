@@ -119,8 +119,10 @@ def main(argv=None) -> int:
             return 1
         for r in rows:
             mark = "*" if r.usable else " "
-            print(f" [{mark}] {r.index:2d}  {r.name}")
-            print(f"        ipv4={r.ipv4:15s}  mac={r.mac}  usable={r.usable}")
+            print(
+                f" [{mark}] {r.index:2d} | {r.friendly_name} | {r.name} | "
+                f"{r.ipv4:<15s} | {r.mac} | {r.usable}"
+            )
         print()
         return 0
 

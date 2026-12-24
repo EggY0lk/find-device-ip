@@ -39,7 +39,7 @@ py -3.12 src/discover/cli.py --iface 0 --quiet
 
 | Flag | Meaning | Default |
 |------|---------|---------|
-| `--list` | List adapters (index, name, IPv4, MAC, usable) and exit | off |
+| `--list` | List adapters (index, friendly name, NPF device, IPv4, MAC, usable) and exit | off |
 | `--iface` | Adapter to probe: index (from `--list`) or device name, case-insensitive; required unless `--list` | required |
 | `--target-ips` | Comma-separated IPs to probe; replaces the default targets | common defaults |
 | `--full-range` | Also scan `.1`/`.254` of every /24 in `192.168/16` | off |
