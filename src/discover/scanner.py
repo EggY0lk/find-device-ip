@@ -82,7 +82,7 @@ def scan(iface, target_ips=None, full_range=False, all_hits=False, timeout_s=30.
     def done():
         return time.monotonic() >= deadline or (hits and not all_hits)
 
-    sniffer = AsyncSniffer(iface=iface, filter="arp or ip broadcast", store=False, prn=heard.put)
+    sniffer = AsyncSniffer(iface=iface, filter="arp or (ip and ether broadcast)", store=False, prn=heard.put)
     sniffer.start()
     try:
         for stage, targets in _build_stages(target_ips, full_range):

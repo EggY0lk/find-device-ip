@@ -1,1 +1,3 @@
 scapy
+# Windows also needs Npcap (not installable with pip): https://npcap.com/
+# Install it with "WinPcap API-compatible mode" enabled.

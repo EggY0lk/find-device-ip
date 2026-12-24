@@ -9,7 +9,7 @@ fn main() -> eframe::Result {
         "Find Device IP",
         Default::default(),
         Box::new(|cc| {
-            cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            cc.egui_ctx.set_zoom_factor(1.25);
             let mut app = App {
                 timeout: 30,
                 ..Default::default()
@@ -71,6 +71,7 @@ impl eframe::App for App {
             self.pending = None;
         }
         egui::CentralPanel::default().show(ctx, |ui| {
+            egui::widgets::global_theme_preference_buttons(ui);
             ui.add_enabled_ui(self.pending.is_none(), |ui| {
                 ui.horizontal(|ui| {
                     ui.label("Adapter (index or name):");
@@ -108,7 +109,7 @@ impl eframe::App for App {
                 }
             });
             ui.separator();
-            egui::ScrollArea::both().show(ui, |ui| ui.monospace(&self.output));
+            egui::ScrollArea::both().show(ui, |ui| ui.label(egui::RichText::new(&self.output).monospace().strong()));
         });
     }
 }

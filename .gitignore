@@ -1,6 +1,3 @@
-# Rust build artifacts
-gui/target/
-
 # Python
 __pycache__/
 *.py[cod]
@@ -22,6 +19,9 @@ sdist/
 env/
 venv/
 ENV/
+
+# Rust
+gui/target/
 
 # Editor / IDE
 .vscode/
