@@ -1,0 +1,2 @@
+ [ ]  0  Ethernet (\Device\NPF_{5398EB76-...}) ipv4=0.0.0.0 mac=00:00:00:00:00:00 usable=False
+ [*]  1  Wi-Fi (\Device\NPF_{E0AA10FF-...}) ipv4=192.168.0.4 mac=fc:5c:ee:86:6e:7c usable=True

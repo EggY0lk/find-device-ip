@@ -1,0 +1,4 @@
+bin.name = "network-discovery-gui"
+args = ["--list"]
+status.code = 0
+fs.sandbox = true
