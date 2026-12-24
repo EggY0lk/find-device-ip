@@ -1,6 +1,6 @@
 {
   "schema": "rust-anything/app-cases@1",
-  "name": "network-discovery-gui",
+  "name": "find-device-ip-gui",
   "run": [],
   "timeout_secs": 30
 }

@@ -213,7 +213,8 @@ IP_TO_NAME = {"192.168.1.10": "Wi-Fi", "10.0.0.5": "Ethernet"}
 MAC_TO_NAME = {"e8:65:38:bb:b2:7d": "Wi-Fi", "d8:43:ae:8b:47:e2": "Ethernet"}
 
 
-def test_resolve_friendly_name_matches_mac_first():
+def test_resolve_friendly_name_matches_mac_first(monkeypatch):
+    monkeypatch.setattr(adapter_mod.sys, "platform", "win32")
     assert (
         adapter_mod._resolve_friendly_name(
             "\\Device\\NPF_{x}", "10.0.0.5", "e8:65:38:bb:b2:7d", IP_TO_NAME, MAC_TO_NAME
@@ -222,7 +223,8 @@ def test_resolve_friendly_name_matches_mac_first():
     )
 
 
-def test_resolve_friendly_name_falls_back_to_ipv4():
+def test_resolve_friendly_name_falls_back_to_ipv4(monkeypatch):
+    monkeypatch.setattr(adapter_mod.sys, "platform", "win32")
     assert (
         adapter_mod._resolve_friendly_name(
             "\\Device\\NPF_{y}", "10.0.0.5", "00:00:00:00:00:00", IP_TO_NAME, MAC_TO_NAME
@@ -279,6 +281,7 @@ def test_list_adapters_windows_friendly_names(monkeypatch):
             return GETMAC_CSV
         return ""
 
+    monkeypatch.setattr(adapter_mod.sys, "platform", "win32")
     monkeypatch.setattr(adapter_mod, "_run", fake_run)
     monkeypatch.setattr(adapter_mod, "_load_scapy", lambda: True)
     monkeypatch.setattr(

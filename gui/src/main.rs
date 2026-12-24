@@ -1,136 +1,114 @@
-// network-discovery-gui main application using egui/eframe
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Front end for find-device-ip.exe, which sits next to this binary.
 use eframe::egui;
+use std::process::Command;
+use std::sync::mpsc::{Receiver, channel};
 
-fn main() -> Result<(), eframe::Error> {
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([750.0, 520.0])
-            .with_title("Network Discovery Tool (EggY0lk)"),
-        ..Default::default()
-    };
+fn main() -> eframe::Result {
     eframe::run_native(
-        "Network Discovery GUI",
-        options,
+        "Find Device IP",
+        Default::default(),
         Box::new(|cc| {
-            // Apply Tokyo Night styling
-            let mut visuals = egui::Visuals::dark();
-            visuals.window_fill = egui::Color32::from_rgb(26, 27, 38); // #1a1b26 Tokyo Night bg
-            visuals.panel_fill = egui::Color32::from_rgb(26, 27, 38);
-            cc.egui_ctx.set_visuals(visuals);
-            Ok(Box::new(NetworkDiscoveryApp::default()))
+            cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            let mut app = App {
+                timeout: 30,
+                ..Default::default()
+            };
+            app.run(&cc.egui_ctx, vec!["--list".into()]);
+            Ok(Box::new(app))
         }),
     )
 }
 
-struct NetworkDiscoveryApp {
-    selected_iface: usize,
-    target_ip: String,
+#[derive(Default)]
+struct App {
+    iface: String,
+    targets: String,
     full_range: bool,
     all_hits: bool,
-    timeout_str: String,
-    status_text: String,
-    results: Vec<ScanHit>,
+    timeout: u32,
+    output: String,
+    pending: Option<Receiver<String>>,
 }
 
-#[derive(Clone)]
-struct ScanHit {
-    ip: String,
-    mac: String,
-    source: String,
-    stage: String,
-}
-
-impl Default for NetworkDiscoveryApp {
-    fn default() -> Self {
-        Self {
-            selected_iface: 0,
-            target_ip: "192.168.1.1".to_string(),
-            full_range: false,
-            all_hits: false,
-            timeout_str: "30".to_string(),
-            status_text: "Ready. Select adapter and click Scan.".to_string(),
-            results: vec![],
-        }
+fn discover(args: &[String]) -> String {
+    let exe = std::env::current_exe()
+        .map(|p| p.with_file_name(format!("find-device-ip{}", std::env::consts::EXE_SUFFIX)));
+    let result = exe.and_then(|exe| {
+        let mut cmd = Command::new(exe);
+        cmd.args(args).env("PYTHONIOENCODING", "utf-8");
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000); // no console
+        cmd.output()
+    });
+    match result {
+        Ok(out) => format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        ),
+        Err(e) => format!("Could not run find-device-ip: {e}"),
     }
 }
 
-impl eframe::App for NetworkDiscoveryApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+impl App {
+    fn run(&mut self, ctx: &egui::Context, args: Vec<String>) {
+        let (tx, rx) = channel();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(discover(&args));
+            ctx.request_repaint();
+        });
+        self.output = "Working...".into();
+        self.pending = Some(rx);
+    }
+}
+
+impl eframe::App for App {
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        if let Some(text) = self.pending.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.output = text;
+            self.pending = None;
+        }
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("Network Discovery & ARP Scanner");
-            ui.add_space(8.0);
-
-            ui.horizontal(|ui| {
-                ui.label("Network Adapter:");
-                // Placeholder combo box for adapters
-                egui::ComboBox::from_label("")
-                    .selected_text(format!("Adapter #{} (Ethernet / Wi-Fi)", self.selected_iface))
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.selected_iface, 0, "Adapter #0: Ethernet");
-                        ui.selectable_value(&mut self.selected_iface, 1, "Adapter #1: Wi-Fi");
-                        ui.selectable_value(&mut self.selected_iface, 3, "Adapter #3: Ethernet 2");
-                    });
-                if ui.button("Refresh Adapters").clicked() {
-                    self.status_text = "Refreshed adapters via netsh/scapy.".to_string();
-                }
-            });
-
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.label("Target IP / Subnet:");
-                ui.text_edit_singleline(&mut self.target_ip);
-                ui.checkbox(&mut self.full_range, "Full Range (192.168/16)");
-                ui.checkbox(&mut self.all_hits, "Find All (--all)");
-            });
-
-            ui.horizontal(|ui| {
-                ui.label("Timeout (s):");
-                ui.add(egui::TextEdit::singleline(&mut self.timeout_str).desired_width(50.0));
-                
-                if ui.button("🚀 Start Scan").clicked() {
-                    // Simulate finding the gateway from earlier test
-                    self.results.push(ScanHit {
-                        ip: "192.168.0.1".to_string(),
-                        mac: "10:5a:95:91:2b:9f".to_string(),
-                        source: "ARP reply".to_string(),
-                        stage: "common defaults".to_string(),
-                    });
-                    self.status_text = "Scan completed. Found 1 device.".to_string();
-                }
-
-                if ui.button("Clear Results").clicked() {
-                    self.results.clear();
-                    self.status_text = "Results cleared.".to_string();
-                }
-            });
-
-            ui.add_space(10.0);
-            ui.separator();
-            ui.label("Discovered Devices:");
-
-            // Results table / scroll area
-            egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
-                egui::Grid::new("results_grid").striped(true).spacing([20.0, 6.0]).show(ui, |ui| {
-                    ui.strong("IP Address");
-                    ui.strong("MAC Address");
-                    ui.strong("Source Type");
-                    ui.strong("Discovery Stage");
-                    ui.end_row();
-
-                    for hit in &self.results {
-                        ui.label(&hit.ip);
-                        ui.label(&hit.mac);
-                        ui.label(&hit.source);
-                        ui.label(&hit.stage);
-                        ui.end_row();
+            ui.add_enabled_ui(self.pending.is_none(), |ui| {
+                ui.horizontal(|ui| {
+                    ui.label("Adapter (index or name):");
+                    ui.text_edit_singleline(&mut self.iface);
+                    if ui.button("List adapters").clicked() {
+                        self.run(ctx, vec!["--list".into()]);
                     }
                 });
+                ui.horizontal(|ui| {
+                    ui.label("Target IPs (optional):");
+                    ui.text_edit_singleline(&mut self.targets);
+                });
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut self.full_range, "Full 192.168/16");
+                    ui.checkbox(&mut self.all_hits, "Find all");
+                    ui.label("Timeout (s):");
+                    ui.add(egui::DragValue::new(&mut self.timeout).range(1..=3600));
+                });
+                let ready = !self.iface.trim().is_empty();
+                if ui.add_enabled(ready, egui::Button::new("Scan")).clicked() {
+                    let mut args = vec![
+                        format!("--iface={}", self.iface.trim()),
+                        format!("--timeout={}", self.timeout),
+                    ];
+                    if !self.targets.trim().is_empty() {
+                        args.push(format!("--target-ips={}", self.targets.trim()));
+                    }
+                    if self.full_range {
+                        args.push("--full-range".into());
+                    }
+                    if self.all_hits {
+                        args.push("--all".into());
+                    }
+                    self.run(ctx, args);
+                }
             });
-
-            ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                ui.add_space(4.0);
-                ui.label(egui::RichText::new(&self.status_text).color(egui::Color32::from_rgb(122, 162, 247)));
-            });
+            ui.separator();
+            egui::ScrollArea::both().show(ui, |ui| ui.monospace(&self.output));
         });
     }
 }

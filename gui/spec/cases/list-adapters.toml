@@ -1,4 +1,4 @@
-bin.name = "network-discovery-gui"
+bin.name = "find-device-ip-gui"
 args = ["--list"]
 status.code = 0
 fs.sandbox = true

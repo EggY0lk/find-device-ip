@@ -1,1 +1,1 @@
-"""network-discovery-cli package."""
+"""find-device-ip package."""

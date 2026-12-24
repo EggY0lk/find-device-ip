@@ -29,12 +29,12 @@ Single script `arp_probe_spike.py`:
 
 ## How to run against test devices
 1. Install Npcap (https://nmap.org/npcap/) with "Support raw 802.11..." and WinPcap API compatibility options, then reboot.
-2. Install scapy: `py -3.12 -m pip install scapy` (or your python).
+2. Install scapy: `python -m pip install scapy`.
 3. Run as Administrator:
    ```
-   py -3.12 arp_probe_spike.py --list
+   python arp_probe_spike.py --list
    # pick the adapter facing the test device, note its index
-   py -3.12 arp_probe_spike.py --iface <N> --target <device-ip> --count 100 --sniff 3
+   python arp_probe_spike.py --iface <N> --target <device-ip> --count 100 --sniff 3
    ```
 4. Repeat per device (managed switch, AP, router), each with its own IP.
 5. Observe: `send rate` (packets/sec) and `replies` count. A reply means the device answered the `0.0.0.0` probe; zero replies means it ignored/dropped it.

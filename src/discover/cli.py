@@ -1,4 +1,4 @@
-"""Command line entry point for network-discovery-cli.
+"""Command line entry point for find-device-ip.
 
 Wires up the argparse flags, adapter selection via
 :mod:`discover.adapters` (``resolve_for_arp`` for MAC + device selection),
@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from ipaddress import IPv4Address
 
 try:
     from .adapters import AdapterError, list_adapters, resolve_for_arp
@@ -37,7 +38,7 @@ except ImportError:  # allow direct execution: python src/discover/cli.py
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser."""
     ap = argparse.ArgumentParser(
-        prog="discover",
+        prog="find-device-ip",
         description="Network discovery CLI: ARP-probe hosts on a LAN and report hits.",
     )
     ap.add_argument(
@@ -47,7 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--iface",
-        help="adapter to use: index (from --list) or device name "
+        help="adapter to use: index (from --list), friendly name or device name "
         "(case-insensitive). Required unless --list is given.",
     )
     ap.add_argument(
@@ -132,6 +133,13 @@ def main(argv=None) -> int:
     target_ips: list[str] | None = None
     if args.target_ips:
         target_ips = [t.strip() for t in args.target_ips.split(",") if t.strip()]
+        for target in target_ips:
+            try:
+                IPv4Address(target)
+            except ValueError:
+                ap.error(f"invalid IPv4 address: {target}")
+    if not args.timeout > 0:
+        ap.error("--timeout must be greater than 0")
 
     try:
         mac, device = resolve_for_arp(args.iface)
@@ -149,13 +157,17 @@ def main(argv=None) -> int:
         else:
             print(f"Selected: name={device} mac={mac}")
 
-    result = scanner.scan(
-        iface=device,
-        target_ips=target_ips,
-        full_range=args.full_range,
-        all_hits=args.all_hits,
-        timeout_s=args.timeout,
-    )
+    try:
+        result = scanner.scan(
+            iface=device,
+            target_ips=target_ips,
+            full_range=args.full_range,
+            all_hits=args.all_hits,
+            timeout_s=args.timeout,
+        )
+    except Exception as exc:
+        print(f"Error: scan failed: {exc} (is Npcap installed? run as Administrator)")
+        return 1
 
     status = result["status"]
     hits = result["hits"]

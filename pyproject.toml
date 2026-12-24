@@ -1,5 +1,5 @@
 [project]
-name = "network-discovery-cli"
+name = "find-device-ip"
 version = "0.1.0"
 description = "Network discovery command-line tool"
 requires-python = ">=3.9"
@@ -8,7 +8,7 @@ dependencies = [
 ]
 
 [project.scripts]
-discover = "discover.cli:main"
+find-device-ip = "discover.cli:main"
 
 [build-system]
 requires = ["setuptools>=61.0"]

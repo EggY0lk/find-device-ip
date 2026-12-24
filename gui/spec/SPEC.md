@@ -1,4 +1,4 @@
-# Network Discovery GUI (Rust + Native Windows GUI / eframe)
+# Find Device IP GUI (Rust + Native Windows GUI / eframe)
 
 A fast, lightweight native desktop application for Windows to discover self-addressing devices (routers, managed switches, APs) directly over Ethernet using Layer-2 ARP probes (with `0.0.0.0` sender and `.253`/`.254` fallback) and passive listener monitoring (gratuitous ARP, LLDP, CDP, IP broadcasts), even when the PC is on a mismatched or unknown subnet.
 

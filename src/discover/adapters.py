@@ -1,4 +1,4 @@
-"""Network adapter discovery for network-discovery-cli.
+"""Network adapter discovery for find-device-ip.
 
 Lists local network adapters (device name, friendly name, IPv4, MAC,
 usable flag), filters out loopback / zero-MAC adapters, and resolves a
@@ -309,7 +309,7 @@ def select_adapter(
         text = str(iface)
         chosen = None
         for a in pool:  # exact name match first
-            if a.name == text:
+            if text.lower() in (a.name.lower(), a.friendly_name.lower()):
                 chosen = a
                 break
         if chosen is None:  # case-insensitive substring match

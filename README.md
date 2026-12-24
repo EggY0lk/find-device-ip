@@ -1,57 +1,49 @@
-<div style="background:#1a1b26;border:1px solid #3b4261;border-radius:8px;padding:16px 20px;color:#c0caf5;font-family:system-ui,-apple-system,Segoe UI,sans-serif;">
-  <h1 style="margin:0 0 8px;color:#7aa2f7;font-size:28px;">🌃 network-discovery-cli</h1>
-  <p style="margin:0;color:#a9b1d6;">ARP-probe LAN device discovery — CLI (Python/Scapy) + native GUI (Rust/egui).</p>
-</div>
+# find-device-ip
 
-> **Tokyo Night-styled.** Palette: bg `#1a1b26`, surface `#24283b`, fg `#c0caf5`, muted `#a9b1d6`, blue `#7aa2f7`, purple `#bb9af7`, green `#9ece6a`, yellow `#e0af68`, red `#f7768e`.
+Find a directly connected device's IP and MAC with ARP: Python CLI plus a Windows GUI.
 
 > ⚠️ **Spike-grade software.** The repo began as an assumption-validating spike (`spikes/arp-discovery-validation/`). The CLI below (`src/discover/cli.py`) is the build artifact those spikes inform; it is not production service discovery.
 
 ## What it does
 
-Sends ARP "who-has" probes (default sender IP `0.0.0.0`, RFC 5227-style Address Conflict Detection) to targets on a LAN, listens passively for ARP replies/LLDP/CDP/IP-broadcast clues in parallel, and reports which devices answered. Stops on the first hit unless `--all` is given; `--full-range` also scans router-ish addresses (`.1`/`.254` of every /24) across `192.168/16`.
-
-Two interfaces:
-
-1. **CLI** — `src/discover/cli.py` (Python + Scapy), works on Windows/Linux/macOS.
-2. **GUI** — `gui/` (Rust + egui/eframe), native Windows desktop app. Currently has the UI shell; the live ARP engine integration is next.
+Probes targets with ARP (sender `0.0.0.0`, then `.253` and `.254` of the target's /24) while listening for ARP and IPv4 broadcasts. Stops at the first hit unless `--all`. LLDP/CDP are not parsed.
 
 ## Requirements
 
-- **Windows** — **Npcap** required for live L2 send/sniff (install with **WinPcap API compatibility mode**); without Npcap the live scan path is unavailable.
-- Python 3.9+ + `scapy` (`py -3.12 -m pip install scapy`)
-- **Administrator** — raw layer-2 send/sniff needs elevation
-- For the GUI: Rust (stable) + `cargo`
+- Python 3 (only to run from source)
+- Windows: [Npcap](https://npcap.com/) in WinPcap API-compatible mode
+- Administrator (or root) rights
+- GUI only: Rust stable
+
+Releases include `find-device-ip.exe` (CLI) and `find-device-ip-gui.exe`, so Python and Rust are not needed. Npcap still is. The GUI needs `find-device-ip.exe` in the same folder.
 
 ## CLI Usage
 
-Run from the repo root (src layout, not installed):
+Run from the repo root:
 
 ```powershell
-# list adapters and exit (0)
-py -3.12 src/discover/cli.py --list
+python -m pip install -r requirements.txt
 
-# probe default targets on adapter index 0
-py -3.12 src/discover/cli.py --iface 0
-
-# explicit targets, plus full 192.168/16 range, report every hit, 12s scan
-py -3.12 src/discover/cli.py --iface 0 --target-ips 10.0.0.1,192.168.1.1 --full-range --all --timeout 12
-
-# quiet: suppress the "Selected:" echo, print only results
-py -3.12 src/discover/cli.py --iface 0 --quiet
+python src/discover/cli.py --list
+python src/discover/cli.py --iface 0
+python src/discover/cli.py --iface Ethernet --full-range
+python src/discover/cli.py --iface 0 --target-ips 10.0.0.1,192.168.1.1 --all --timeout 12
+python src/discover/cli.py --iface 0 --quiet
 ```
+
+With a release build, replace `python src/discover/cli.py` with `.\find-device-ip.exe`.
 
 ### CLI Flags
 
 | Flag | Meaning | Default |
 |------|---------|---------|
 | `--list` | List adapters (index, friendly name, NPF device, IPv4, MAC, usable) and exit | off |
-| `--iface` | Adapter to probe: index (from `--list`) or device name, case-insensitive; required unless `--list` | required |
+| `--iface` | Adapter to probe: index (from `--list`), friendly name or device name, case-insensitive; required unless `--list` | required |
 | `--target-ips` | Comma-separated IPs to probe; replaces the default targets | common defaults |
-| `--full-range` | Also scan `.1`/`.254` of every /24 in `192.168/16` | off |
-| `--all` | Don't stop on the first hit; report every device found (grouped by MAC) | off |
+| `--full-range` | Also scan `192.168/16`: `.1`/`.254` first, then the rest, as far as the timeout allows | off |
+| `--all` | Don't stop on the first hit; report every device found (grouped by MAC), listening for the whole timeout | off |
 | `--timeout` | Total scan time in seconds | `30` |
-| `--quiet` | Suppress progress; print only results | off |
+| `--quiet` | Hide the selected-adapter line | off |
 
 Common defaults probed when `--target-ips` is omitted:
 `192.168.0.1, 192.168.1.1, 10.0.0.1, 10.0.1.1, 172.16.0.1, 192.168.2.1, 192.168.100.1, 192.168.1.254`
@@ -83,23 +75,30 @@ When nothing is found, a scanned report (adapters + ranges) is printed instead.
 | `1` | Scan found nothing (scanned report printed), or an adapter/error failure occurred |
 | `2` | Argument error (raised by argparse itself) |
 
-## GUI (Rust / egui)
+## GUI
 
-The `gui/` subdirectory is a native Windows desktop app built with egui/eframe (Tokyo Night dark theme). It is intended to wrap the same discovery engine: adapter picker, target IP / full-range / --all toggles, timeout, Start Scan / Clear Results, and a results table (IP, MAC, source type, discovery stage).
+A front end that runs `find-device-ip.exe` and shows its output. Run it as Administrator.
 
-**Status:** UI shell complete (compiles clean). Live ARP engine integration is next — the GUI will consume the same logic as the Python CLI (pcap/pnet on Windows with Npcap).
+```powershell
+python -m pip install -r requirements.txt pyinstaller
+python -m PyInstaller --onefile --name find-device-ip --paths src --collect-submodules scapy src/discover/cli.py
+cargo build --release --manifest-path gui/Cargo.toml
+copy dist\find-device-ip.exe gui\target\release\
+.\gui\target\release\find-device-ip-gui.exe
+```
 
-Build the GUI:
+## Release
+
+Push a tag such as `v0.1.0`; `.github/workflows/release.yml` tests, builds and publishes both Windows `.exe` files.
 
 ```sh
-cd gui
-cargo build --release
+git tag v0.1.0
+git push origin v0.1.0
 ```
-Run: `target/release/network-discovery-gui.exe` (as Administrator when scanning).
 
 ## Spike background
 
-The first spike (`spikes/arp-discovery-validation/`) answers whether managed switches/APs/routers answer an ARP "who-has" whose sender IP is `0.0.0.0`, at what packets/scapy burst rate, and which adapters are usable. See [`spikes/arp-discovery-validation/README.md`](spikes/arp-discovery-validation/README.md) and [`docs/intent/network-discovery-cli.md`](docs/intent/network-discovery-cli.md).
+The first spike (`spikes/arp-discovery-validation/`) answers whether managed switches/APs/routers answer an ARP "who-has" whose sender IP is `0.0.0.0`, at what packets/scapy burst rate, and which adapters are usable. See [`spikes/arp-discovery-validation/README.md`](spikes/arp-discovery-validation/README.md) and [`docs/intent/find-device-ip.md`](docs/intent/find-device-ip.md).
 
 ## License
 

@@ -1,5 +1,5 @@
 [package]
-name = "network-discovery-gui"
+name = "find-device-ip-gui"
 version = "0.1.0"
 edition = "2024"
 
