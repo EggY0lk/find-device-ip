@@ -1,55 +1,50 @@
-# Network Discovery GUI (Rust)
+# find-device-ip GUI (Rust)
 
-A Windows-native desktop GUI for discovering self-addressing devices (routers, managed switches, APs) directly over Ethernet using Layer-2 ARP probes, even when the PC is on a mismatched or unknown subnet.
+A small Windows GUI front end for the `find-device-ip` CLI. It is built with **egui/eframe** (native Windows window, single binary) and does **no ARP work itself**: it launches `find-device-ip.exe` from its own folder and displays that process's combined stdout/stderr.
 
-This project is the GUI companion to `EggY0lk/network-discovery-cli` (the Python CLI). It uses **egui/eframe** (native Windows GUI, no browser, single binary) and performs ARP discovery via raw pcap/socket operations on Windows (Npcap required).
+## Status
 
-## Features (in progress)
+- Working: builds with cargo, and `find-device-ip-gui.exe` is shipped in releases [v0.1.0](https://github.com/EggY0lk/find-device-ip/releases/tag/v0.1.0) and [v0.1.1](https://github.com/EggY0lk/find-device-ip/releases/tag/v0.1.1) alongside the CLI.
+- Not implemented: live packet capture inside the GUI, a live results table, packet-rate stats, or adapter/IP reconfiguration. There is no simulated output — the GUI shows real CLI output, which in turn needs Npcap and Administrator to find anything.
 
-- [x] Tokyo Night dark theme
-- [ ] Adapter enumeration via netsh (friendly names + Npcap devices)
-- [ ] ARP scan engine (0.0.0.0 sender, .253/.254 fallback, passive listener integration)
-- [ ] Live results table with source type and discovery stage
-- [ ] Full-range opt-in and --all aggregation
+## Requirements
+
+- Windows, with [Npcap](https://npcap.com/) installed in *WinPcap API-compatible mode*.
+- `find-device-ip.exe` in the same folder as the GUI executable.
+- Administrator privileges (the CLI needs them for raw Layer-2 send/sniff).
+- Building from source: stable Rust toolchain (eframe 0.31) plus Python/Scapy for the CLI.
+
+## Run
+
+Download both executables from the [latest release](https://github.com/EggY0lk/find-device-ip/releases/latest) into one folder, then start `find-device-ip-gui.exe` as Administrator. On launch it runs `--list` and shows the adapters it can see.
 
 ## Build
 
-Requirements:
-- Windows 11
-- Rust (stable toolchain)
-- Npcap (for raw Ethernet operations, when live scanning is wired in)
+```powershell
+# CLI (same command the release workflow uses)
+python -m PyInstaller --onefile --name find-device-ip --paths src --collect-submodules scapy src/discover/cli.py
 
-Build:
-```sh
-cargo build --release
+# GUI front end
+cargo build --release --manifest-path gui/Cargo.toml
 ```
-Run:
-```sh
-cargo run
-```
-or launch `target/release/network-discovery-gui.exe` as Administrator.
 
-## How it works (planned architecture)
+Outputs: `dist/find-device-ip.exe` and `gui/target/release/find-device-ip-gui.exe`. Put them in the same folder before running the GUI.
 
-1. Enumerate adapters (Windows: `netsh interface ip show interfaces` for friendly names; pcap device list for Npcap).
-2. Send ARP probes with sender IP `0.0.0.0`; fall back to fake sender `.253` then `.254`.
-3. Passive listener captures gratuitous ARP, LLDP, CDP, IP broadcasts on the wire.
-4. Collect and deduplicate hits by MAC; optionally aggregate all IPs per device.
+## What the GUI does
 
-## Testing
+| GUI control | CLI flag |
+|-------------|----------|
+| Adapter (index or name) | `--iface` |
+| Target IPs (optional) | `--target-ips` |
+| Full 192.168/16 | `--full-range` |
+| Find all | `--all` |
+| Timeout (s) | `--timeout` |
+| List adapters | `--list` |
 
-- `cargo test` for logic unit tests (packet construction, fallback order, own-MAC exclusion).
-- `rust-anything spec check` for approved CLI cases (currently placeholder).
-- Real-device validation: run as Administrator with Npcap, plug directly into the target device on a different subnet, and verify discovery.
-
-## Testing note
-
-The current build includes a simulated result (the gateway found during CLI cross-subnet testing). The live ARP engine integration is next — after that, the results table will populate from real pcap captures.
+It passes `--iface`, `--timeout`, and any of `--target-ips`, `--full-range`, `--all` that are set, and sets `PYTHONIOENCODING=utf-8` with a hidden console window on Windows.
 
 ## Out of scope
 
+- Live scanning/capture inside the GUI (the CLI does that).
 - Cross-platform GUI outside Windows.
-- DHCP server / complex routing management.
-
-## Open questions
-- [ ] Should GUI include adapter IP reconfiguration (change static/dynamic on the wire) as a main feature?
+- DHCP server or routing management.
