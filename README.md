@@ -4,7 +4,7 @@ Find a directly connected device's IP and MAC with ARP — a Python/Scapy CLI, p
 
 [![Windows](https://img.shields.io/badge/OS-Windows_11-1a1b26?style=for-the-badge&logo=windows11&logoColor=7aa2f7&labelColor=1a1b26&color=334468)](https://github.com/EggY0lk/find-device-ip/releases)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-1a1b26?style=for-the-badge&logo=python&logoColor=bb9af7&labelColor=1a1b26&color=4f4168)](https://www.python.org/)
-[![Scapy](https://img.shields.io/badge/Scapy-ARP%2FIPv4-1a1b26?style=for-the-badge&logo=python&logoColor=bb9af7&labelColor=1a1b26&color=4f4168)](https://scapy.net/)
+[![Scapy](https://img.shields.io/badge/Scapy-ARP%2FIPv4-1a1b26?style=for-the-badge&labelColor=1a1b26&color=4f4168)](https://scapy.net/)
 
 > **Prototype, not production service discovery.** The CLI is complete and covered by 40 unit tests (all mocked — no live packets are sent), but it is the build artifact of an assumption-validating spike (`spikes/arp-discovery-validation/`). It is ARP/IPv4 only, only sees devices on the same broadcast domain, and does no LLDP/CDP/mDNS/SSDP parsing.
 
@@ -51,7 +51,7 @@ python -m pip install .
 find-device-ip --list
 ```
 
-Running `python src/discover/cli.py` from a checkout needs no install.
+Running `python src/discover/cli.py` from a checkout needs no package install — just the requirements above.
 
 ## CLI
 
