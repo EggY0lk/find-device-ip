@@ -24,10 +24,10 @@ import sys
 try:
     from .adapters import AdapterError, list_adapters, resolve_for_arp
     from . import scanner
-except ImportError:  # allow direct execution: python3 src/discover/cli.py
-    _ROOT = os.path.dirname(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    )
+except ImportError:  # allow direct execution: python src/discover/cli.py
+    # `discover` lives under src/, so insert src/ (2 dirnames up from
+    # src/discover/cli.py) rather than the repo root (3 dirnames up).
+    _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if _ROOT not in sys.path:
         sys.path.insert(0, _ROOT)
     from discover.adapters import AdapterError, list_adapters, resolve_for_arp
