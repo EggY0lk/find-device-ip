@@ -1,3 +1,6 @@
+# Rust build artifacts
+gui/target/
+
 # Python
 __pycache__/
 *.py[cod]
